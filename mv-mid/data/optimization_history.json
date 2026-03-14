@@ -1,0 +1,58 @@
+[
+  {
+    "view_name": "mv_q6_revenue_forecast",
+    "original_sql": "-- TPC-H Q6: Forecasting Revenue Change Query\nSELECT\n    sum(l_extendedprice * l_discount) as revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date '1994-01-01'\n    AND l_shipdate < date '1994-01-01' + interval '1' year\n    AND l_discount between 0.06 - 0.01 AND 0.06 + 0.01\n    AND l_quantity < 24;",
+    "view_sql": "CREATE MATERIALIZED VIEW mv_q6_revenue_forecast AS\nSELECT\n    sum(l_extendedprice * l_discount) as revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date '1994-01-01'\n    AND l_shipdate < date '1994-01-01' + interval '1' year\n    AND l_discount between 0.06 - 0.01 AND 0.06 + 0.01\n    AND l_quantity < 24\nGROUP BY ();",
+    "explanation": "This materialized view pre-computes the revenue forecast calculation for Q6, which involves filtering lineitem by date range, discount range, and quantity. The view stores the aggregated result, eliminating the need to scan and compute the large lineitem table repeatedly.",
+    "recommended_index": "CREATE INDEX idx_mv_q6_lineitem_filter ON lineitem (l_shipdate, l_discount, l_quantity) WHERE l_shipdate >= date '1994-01-01' AND l_shipdate < date '1994-01-01' + interval '1' year AND l_discount between 0.05 AND 0.07 AND l_quantity < 24;",
+    "source_env": {
+      "server": "server210",
+      "db_name": "tpch1",
+      "host": "210.42.151.65"
+    },
+    "id": 1,
+    "created_at": "2026-03-04 17:39:27"
+  },
+  {
+    "view_name": "mv_customer_orders_agg",
+    "original_sql": "-- Complex Aggregation: Customer Orders\nSELECT \n    l_returnflag, \n    l_shipmode, \n    count(*) as order_count, \n    sum(l_quantity) as total_qty \nFROM \n    lineitem \nGROUP BY \n    l_returnflag, \n    l_shipmode \nHAVING \n    sum(l_quantity) > 100\nORDER BY \n    order_count DESC;",
+    "view_sql": "CREATE MATERIALIZED VIEW mv_customer_orders_agg AS\nSELECT \n    l_returnflag, \n    l_shipmode, \n    count(*) as order_count, \n    sum(l_quantity) as total_qty \nFROM \n    lineitem \nGROUP BY \n    l_returnflag, \n    l_shipmode \nHAVING \n    sum(l_quantity) > 100;",
+    "explanation": "This materialized view pre-aggregates the data by l_returnflag and l_shipmode, calculating the count and sum upfront. It filters records where total quantity exceeds 100. This avoids scanning the large lineitem table repeatedly.",
+    "recommended_index": "CREATE INDEX idx_mv_customer_orders_agg ON mv_customer_orders_agg (l_returnflag, l_shipmode);\nCREATE INDEX idx_mv_customer_orders_agg_order_count ON mv_customer_orders_agg (order_count DESC);",
+    "source_env": {
+      "server": "server210",
+      "db_name": "tpch1",
+      "host": "210.42.151.65"
+    },
+    "id": 2,
+    "created_at": "2026-03-04 18:25:57"
+  },
+  {
+    "view_name": "mv_tpch_q1",
+    "original_sql": "-- TPC-H Q1: Pricing Summary Report Query (Simplified)\nSELECT\n    l_returnflag,\n    l_linestatus,\n    sum(l_quantity) as sum_qty,\n    sum(l_extendedprice) as sum_base_price,\n    sum(l_extendedprice * (1 - l_discount)) as sum_disc_price,\n    sum(l_extendedprice * (1 - l_discount) * (1 + l_tax)) as sum_charge,\n    avg(l_quantity) as avg_qty,\n    avg(l_extendedprice) as avg_price,\n    avg(l_discount) as avg_disc,\n    count(*) as count_order\nFROM\n    lineitem\nWHERE\n    l_shipdate <= date '1998-12-01' - interval '90' day\nGROUP BY\n    l_returnflag,\n    l_linestatus\nORDER BY\n    l_returnflag,\n    l_linestatus;",
+    "view_sql": "CREATE MATERIALIZED VIEW mv_tpch_q1 AS\nSELECT\n    l_returnflag,\n    l_linestatus,\n    sum(l_quantity) as sum_qty,\n    sum(l_extendedprice) as sum_base_price,\n    sum(l_extendedprice * (1 - l_discount)) as sum_disc_price,\n    sum(l_extendedprice * (1 - l_discount) * (1 + l_tax)) as sum_charge,\n    avg(l_quantity) as avg_qty,\n    avg(l_extendedprice) as avg_price,\n    avg(l_discount) as avg_disc,\n    count(*) as count_order\nFROM\n    lineitem\nWHERE\n    l_shipdate <= date '1998-12-01' - interval '90' day\nGROUP BY\n    l_returnflag,\n    l_linestatus;",
+    "explanation": "This materialized view pre-computes the aggregations for the TPC-H Q1 query, which has a fixed date filter (1998-12-01 minus 90 days). The view stores the results so subsequent queries can skip the expensive aggregation and filtering operations.",
+    "recommended_index": "CREATE INDEX idx_mv_tpch_q1_keys ON mv_tpch_q1 (l_returnflag, l_linestatus);\nCREATE INDEX idx_lineitem_shipdate ON lineitem (l_shipdate);",
+    "source_env": {
+      "server": "server210",
+      "db_name": "tpch1",
+      "host": "210.42.151.65"
+    },
+    "id": 3,
+    "created_at": "2026-03-05 15:14:25"
+  },
+  {
+    "view_name": "mv_q6_revenue_forecast",
+    "original_sql": "-- TPC-H Q6: Forecasting Revenue Change Query\nSELECT\n    sum(l_extendedprice * l_discount) as revenue\nFROM\n    lineitem\nWHERE\n    l_shipdate >= date '1994-01-01'\n    AND l_shipdate < date '1994-01-01' + interval '1' year\n    AND l_discount between 0.06 - 0.01 AND 0.06 + 0.01\n    AND l_quantity < 24;",
+    "view_sql": "CREATE MATERIALIZED VIEW mv_q6_revenue_forecast AS SELECT sum(l_extendedprice * l_discount) as revenue FROM lineitem WHERE l_shipdate >= date '1994-01-01' AND l_shipdate < date '1994-01-01' + interval '1' year AND l_discount between 0.05 AND 0.07 AND l_quantity < 24",
+    "explanation": "This materialized view pre-aggregates the revenue calculation for Q6's specific date range, discount range, and quantity filter. The partial predicate matches the query's WHERE clause exactly.",
+    "recommended_index": "CREATE INDEX idx_mv_q6_shipdate ON lineitem(l_shipdate) WHERE l_shipdate >= date '1994-01-01' AND l_shipdate < date '1994-01-01' + interval '1' year AND l_discount between 0.05 AND 0.07 AND l_quantity < 24",
+    "source_env": {
+      "server": "server210",
+      "db_name": "tpch1",
+      "host": "210.42.151.65"
+    },
+    "id": 4,
+    "created_at": "2026-03-05 17:12:17"
+  }
+]
